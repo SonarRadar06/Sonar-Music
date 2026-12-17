@@ -1,0 +1,568 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101114">
+<title>SONAR Radar</title>
+<style>
+:root {
+  --bg:#101114; --panel:#191b20; --panel2:#202229;
+  --border:#30333c; --text:#f0f0f2; --muted:#9295a1;
+  --accent:#c5f36b; --green:#9bd66b; --yellow:#e9c66c;
+  --red:#e77b7b; --blue:#83b9e8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,-apple-system,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{padding:24px 5%;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:15px}
+.logo{font-size:25px;font-weight:900;letter-spacing:3px}
+.logo span{color:var(--accent)}
+.subtitle{color:var(--muted);font-size:12px;margin-top:4px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1450px;margin:auto;padding:25px 5% 60px}
+button,.file-label{background:var(--panel2);color:var(--text);
+  border:1px solid var(--border);padding:10px 14px;border-radius:8px;
+  font-size:13px}
+button:hover,.file-label:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:#171a12;border-color:var(--accent);
+  font-weight:800}
+.danger{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);
+  gap:12px;margin-bottom:25px}
+.stat{background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:17px}
+.stat strong{display:block;font-size:27px;margin-bottom:4px}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+input,select{background:var(--panel);color:var(--text);
+  border:1px solid var(--border);border-radius:8px;padding:11px;
+  outline:none;min-width:0}
+input:focus,select:focus{border-color:var(--accent)}
+#search{flex:1;min-width:190px}
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px}
+.filters select{flex:1;min-width:130px}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr);
+  gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden}
+.panel-heading{padding:16px 18px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center}
+.panel-heading h2{font-size:14px;margin:0}
+.panel-heading span{font-size:11px;color:var(--muted)}
+.release-list{max-height:680px;overflow:auto}
+.release{padding:15px 18px;border-bottom:1px solid var(--border);
+  cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+.release:hover,.release.selected{background:var(--panel2)}
+.release:last-child{border-bottom:0}
+.release h3{font-size:14px;margin:0 0 5px}
+.release .artist{font-size:12px;color:var(--muted)}
+.meta{font-size:11px;color:var(--muted);margin-top:8px}
+.tag{font-size:10px;padding:5px 8px;border-radius:20px;
+  white-space:nowrap;height:max-content;background:#30333c}
+.tag.verified{color:var(--green)}
+.tag.pending{color:var(--yellow)}
+.tag.admitted{color:var(--accent)}
+.tag.discarded{color:var(--red)}
+.detail{padding:20px;min-height:250px}
+.detail h2{font-size:22px;margin:0 0 5px}
+.detail .artist{font-size:14px;color:var(--muted);margin-bottom:18px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  margin:20px 0}
+.detail-field{background:var(--panel2);padding:11px;border-radius:8px}
+.detail-field small{display:block;color:var(--muted);font-size:10px;
+  text-transform:uppercase;margin-bottom:5px}
+.detail-field strong{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.section-label{font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:1px;margin:20px 0 9px}
+.links a{display:block;color:var(--blue);font-size:12px;
+  margin:8px 0;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.actions button{font-size:11px;padding:9px 10px}
+.empty{padding:35px 20px;text-align:center;color:var(--muted);
+  font-size:13px}
+.note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:20px}
+.hidden{display:none!important}
+footer{padding:25px 5%;border-top:1px solid var(--border);
+  color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:800px){
+  header{align-items:flex-start;flex-direction:column}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .layout{grid-template-columns:1fr}
+  .release-list{max-height:450px}
+  main{padding-top:18px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">SONAR <span>RADAR</span></div>
+    <div class="subtitle">Music discovery & editorial catalogue</div>
+  </div>
+  <div class="header-actions">
+    <label class="file-label" for="importFile">Importar JSON</label>
+    <input id="importFile" type="file" accept=".json,application/json"
+      class="hidden">
+    <button id="exportBtn">Exportar catálogo</button>
+  </div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="stat"><strong id="totalStat">0</strong><span>Lanzamientos</span></div>
+    <div class="stat"><strong id="verifiedStat">0</strong><span>Verificados</span></div>
+    <div class="stat"><strong id="pendingStat">0</strong><span>Pendientes</span></div>
+    <div class="stat"><strong id="admittedStat">0</strong><span>Admitidos</span></div>
+  </section>
+
+  <div class="toolbar">
+    <input id="search" type="search"
+      placeholder="Buscar artista, álbum, sello, país o género...">
+    <button id="clearFilters">Limpiar filtros</button>
+  </div>
+
+  <div class="filters">
+    <select id="statusFilter">
+      <option value="">Todos los estados</option>
+      <option value="verified">Verificados</option>
+      <option value="pending">Pendientes</option>
+      <option value="admitted">Admitidos</option>
+      <option value="discarded">Descartados</option>
+    </select>
+    <select id="formatFilter">
+      <option value="">Todos los formatos</option>
+      <option value="LP">Álbumes (LP)</option>
+      <option value="EP">EP</option>
+    </select>
+    <select id="yearFilter">
+      <option value="">Todos los años</option>
+    </select>
+  </div>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>CATÁLOGO</h2>
+        <span id="resultCount">0 resultados</span>
+      </div>
+      <div id="releaseList" class="release-list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>FICHA DEL LANZAMIENTO</h2>
+        <span id="detailStatus">Sin selección</span>
+      </div>
+      <div id="detail" class="detail">
+        <div class="empty">
+          Selecciona un lanzamiento para consultar su información.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="note">
+    SONAR RADAR · Los datos se guardan en este navegador.
+    Exporta periódicamente una copia de seguridad JSON.
+    La admisión editorial definitiva corresponde al usuario.
+  </p>
+</main>
+
+<footer>SONAR RADAR · Independent music discovery system</footer>
+
+<script>
+const STORAGE_KEY = "sonar_radar_v1";
+
+const examples = [
+  {
+    id:"example-1",
+    artist:"CONVERGE",
+    album:"Hum Of Hurt",
+    format:"LP",
+    date:"2026-06-05",
+    year:2026,
+    label:"Epitaph / Deathwish",
+    country:"Estados Unidos",
+    genre:"Hardcore / Metalcore",
+    status:"verified",
+    sources:[],
+    notes:"Ejemplo de ficha. Sustituir o eliminar cuando se importe el catálogo real."
+  },
+  {
+    id:"example-2",
+    artist:"PALEGAZER",
+    album:"White Mourning",
+    format:"LP",
+    date:"2026-10-30",
+    year:2026,
+    label:"Octopus Rising",
+    country:"",
+    genre:"Doom / Metal",
+    status:"pending",
+    sources:[],
+    notes:"Ejemplo de ficha."
+  },
+  {
+    id:"example-3",
+    artist:"AMERICAN FOOTBALL",
+    album:"LP4",
+    format:"LP",
+    date:"2026-05-01",
+    year:2026,
+    label:"Polyvinyl",
+    country:"Estados Unidos",
+    genre:"Midwest emo / Indie rock",
+    status:"admitted",
+    sources:[],
+    notes:"Ejemplo de ficha."
+  }
+];
+
+let releases = loadData();
+let selectedId = null;
+
+function loadData(){
+  try{
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(data) ? data : [];
+  }catch(e){ return []; }
+}
+
+function saveData(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(releases));
+}
+
+function normalise(item,index){
+  const artist = item.artist || item.artista || "";
+  const album = item.album || item.title || item.titulo || item.release || "";
+  const rawDate = item.date || item.release_date || item.fecha || "";
+  const year = Number(item.year || item.año || rawDate.slice(0,4)) || "";
+  let status = item.status || item.estado || "pending";
+
+  const statusMap = {
+    verificado:"verified",
+    pendiente:"pending",
+    admitido:"admitted",
+    descartado:"discarded"
+  };
+  status = statusMap[status.toLowerCase()] || status.toLowerCase();
+  if(!["verified","pending","admitted","discarded"].includes(status))
+    status = "pending";
+
+  let sources = item.sources || item.evidence || item.evidences || [];
+  if(!Array.isArray(sources)) sources = [sources];
+
+  return {
+    id:String(item.id || crypto.randomUUID?.() || Date.now()+"-"+index),
+    artist:String(artist),
+    album:String(album),
+    format:String(item.format || item.formato || "LP").toUpperCase(),
+    date:String(rawDate),
+    year:year,
+    label:String(item.label || item.sello || ""),
+    country:String(item.country || item.pais || ""),
+    genre:String(item.genre || item.genero || ""),
+    status:status,
+    sources:sources,
+    notes:String(item.notes || item.explanation || item.explicacion || "")
+  };
+}
+
+function safeUrl(value){
+  try{
+    const url = new URL(String(value));
+    return ["http:","https:"].includes(url.protocol) ? url.href : null;
+  }catch(e){return null;}
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function statusName(status){
+  return {
+    verified:"Verificado",
+    pending:"Pendiente",
+    admitted:"Admitido",
+    discarded:"Descartado"
+  }[status] || "Pendiente";
+}
+
+function updateStats(){
+  document.getElementById("totalStat").textContent = releases.length;
+  document.getElementById("verifiedStat").textContent =
+    releases.filter(x=>x.status==="verified").length;
+  document.getElementById("pendingStat").textContent =
+    releases.filter(x=>x.status==="pending").length;
+  document.getElementById("admittedStat").textContent =
+    releases.filter(x=>x.status==="admitted").length;
+}
+
+function updateYears(){
+  const select = document.getElementById("yearFilter");
+  const current = select.value;
+  const years = [...new Set(releases.map(x=>String(x.year)).filter(Boolean))]
+    .sort((a,b)=>Number(b)-Number(a));
+
+  select.innerHTML = '<option value="">Todos los años</option>' +
+    years.map(y=>`<option value="${escapeHTML(y)}">${escapeHTML(y)}</option>`).join("");
+  select.value = current;
+}
+
+function filteredReleases(){
+  const query = document.getElementById("search").value.toLowerCase().trim();
+  const status = document.getElementById("statusFilter").value;
+  const format = document.getElementById("formatFilter").value;
+  const year = document.getElementById("yearFilter").value;
+
+  return releases.filter(x=>{
+    const searchable = [
+      x.artist,x.album,x.label,x.country,x.genre,x.date
+    ].join(" ").toLowerCase();
+
+    return (!query || searchable.includes(query)) &&
+      (!status || x.status===status) &&
+      (!format || x.format===format) &&
+      (!year || String(x.year)===year);
+  }).sort((a,b)=>
+    String(b.date).localeCompare(String(a.date)) ||
+    a.artist.localeCompare(b.artist)
+  );
+}
+
+function renderList(){
+  const list = document.getElementById("releaseList");
+  const filtered = filteredReleases();
+
+  document.getElementById("resultCount").textContent =
+    filtered.length+" resultados";
+
+  if(!filtered.length){
+    list.innerHTML = '<div class="empty">No hay lanzamientos que coincidan con los filtros.</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(x=>`
+    <div class="release ${selectedId===x.id?"selected":""}"
+      data-id="${escapeHTML(x.id)}">
+      <div>
+        <h3>${escapeHTML(x.album)}</h3>
+        <div class="artist">${escapeHTML(x.artist)}</div>
+        <div class="meta">
+          ${escapeHTML(x.format)} · ${escapeHTML(x.date || x.year || "Fecha sin confirmar")}
+          ${x.label?" · "+escapeHTML(x.label):""}
+        </div>
+      </div>
+      <span class="tag ${escapeHTML(x.status)}">${statusName(x.status)}</span>
+    </div>
+  `).join("");
+
+  list.querySelectorAll(".release").forEach(el=>{
+    el.addEventListener("click",()=>{
+      selectedId = el.dataset.id;
+      renderList();
+      renderDetail();
+    });
+  });
+}
+
+function renderDetail(){
+  const detail = document.getElementById("detail");
+  const item = releases.find(x=>x.id===selectedId);
+
+  if(!item){
+    document.getElementById("detailStatus").textContent="Sin selección";
+    detail.innerHTML='<div class="empty">Selecciona un lanzamiento para consultar su información.</div>';
+    return;
+  }
+
+  document.getElementById("detailStatus").textContent=statusName(item.status);
+
+  const sources = (item.sources || []).map(source=>{
+    if(typeof source==="string"){
+      const url = safeUrl(source);
+      return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${escapeHTML(url)}</a>` : "";
+    }
+
+    const url = safeUrl(source.url || source.link || "");
+    const title = source.title || source.name || source.source || url || "Fuente";
+    return url
+      ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${escapeHTML(title)}</a>`
+      : `<div class="meta">${escapeHTML(title)}</div>`;
+  }).join("");
+
+  detail.innerHTML=`
+    <h2>${escapeHTML(item.album)}</h2>
+    <div class="artist">${escapeHTML(item.artist)}</div>
+
+    <div class="detail-grid">
+      <div class="detail-field"><small>Formato</small><strong>${escapeHTML(item.format)}</strong></div>
+      <div class="detail-field"><small>Fecha</small><strong>${escapeHTML(item.date || "Sin confirmar")}</strong></div>
+      <div class="detail-field"><small>Sello</small><strong>${escapeHTML(item.label || "—")}</strong></div>
+      <div class="detail-field"><small>País</small><strong>${escapeHTML(item.country || "—")}</strong></div>
+      <div class="detail-field"><small>Género</small><strong>${escapeHTML(item.genre || "—")}</strong></div>
+      <div class="detail-field"><small>Estado</small><strong>${statusName(item.status)}</strong></div>
+    </div>
+
+    <div class="section-label">EVIDENCIAS Y FUENTES</div>
+    <div class="links">${sources || '<span class="meta">No hay fuentes registradas.</span>'}</div>
+
+    <div class="section-label">NOTAS</div>
+    <div style="font-size:12px;line-height:1.6;color:var(--muted)">
+      ${escapeHTML(item.notes || "Sin notas.")}
+    </div>
+
+    <div class="section-label">DECISIÓN EDITORIAL</div>
+    <div class="actions">
+      <button data-status="verified">Verificar</button>
+      <button data-status="pending">Pendiente</button>
+      <button data-status="admitted" class="primary">Admitir</button>
+      <button data-status="discarded" class="danger">Descartar</button>
+    </div>
+    <div class="actions">
+      <button id="deleteRelease" class="danger">Eliminar del catálogo</button>
+    </div>
+  `;
+
+  detail.querySelectorAll("[data-status]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      item.status=button.dataset.status;
+      saveData();
+      refresh();
+    });
+  });
+
+  document.getElementById("deleteRelease").addEventListener("click",()=>{
+    if(!confirm("¿Eliminar este lanzamiento del catálogo?")) return;
+    releases=releases.filter(x=>x.id!==item.id);
+    selectedId=null;
+    saveData();
+    refresh();
+  });
+}
+
+function refresh(){
+  updateStats();
+  updateYears();
+  renderList();
+  renderDetail();
+}
+
+function importJSON(data){
+  let items = Array.isArray(data) ? data :
+    data.releases || data.candidates || data.results || data.items;
+
+  if(!Array.isArray(items)){
+    alert("El JSON no contiene una lista reconocible de lanzamientos.");
+    return;
+  }
+
+  const imported = items
+    .filter(x=>x && typeof x==="object")
+    .map(normalise);
+
+  if(!imported.length){
+    alert("No se han encontrado registros válidos.");
+    return;
+  }
+
+  const replace = confirm(
+    "Se han encontrado "+imported.length+" registros.\n\n"+
+    "Aceptar: añadir al catálogo existente.\n"+
+    "Cancelar: no importar."
+  );
+
+  if(!replace) return;
+
+  const existing = new Map(releases.map(x=>[
+    (x.artist+"|"+x.album).toLowerCase(),x
+  ]));
+
+  let added=0, updated=0;
+
+  imported.forEach(item=>{
+    const key=(item.artist+"|"+item.album).toLowerCase();
+    if(existing.has(key)){
+      const old=existing.get(key);
+      item.id=old.id;
+      existing.set(key,item);
+      updated++;
+    }else{
+      existing.set(key,item);
+      added++;
+    }
+  });
+
+  releases=[...existing.values()];
+  selectedId=null;
+  saveData();
+  refresh();
+  alert("Importación completada.\nAñadidos: "+added+"\nActualizados: "+updated);
+}
+
+document.getElementById("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  try{
+    const data=JSON.parse(await file.text());
+    importJSON(data);
+  }catch(err){
+    alert("No se ha podido leer el JSON. Comprueba el formato del archivo.");
+  }
+  e.target.value="";
+});
+
+document.getElementById("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({
+    application:"SONAR Radar",
+    exported_at:new Date().toISOString(),
+    releases:releases
+  },null,2)],{type:"application/json"});
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="sonar-radar-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+["search","statusFilter","formatFilter","yearFilter"].forEach(id=>{
+  document.getElementById(id).addEventListener(
+    id==="search"?"input":"change",renderList
+  );
+});
+
+document.getElementById("clearFilters").addEventListener("click",()=>{
+  document.getElementById("search").value="";
+  document.getElementById("statusFilter").value="";
+  document.getElementById("formatFilter").value="";
+  document.getElementById("yearFilter").value="";
+  refresh();
+});
+
+// Si el catálogo está vacío, permite cargar datos de demostración.
+if(releases.length===0){
+  const loadExamples = confirm(
+    "SONAR Radar está vacío.\n\n"+
+    "¿Quieres cargar tres lanzamientos de ejemplo para probar la aplicación?"
+  );
+  if(loadExamples){
+    releases=examples.map(x=>({...x}));
+    saveData();
+  }
+}
+
+refresh();
+</script>
+</body>
+</html>
